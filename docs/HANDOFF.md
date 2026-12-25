@@ -26,7 +26,9 @@
 - 已依 `webapp-kit` 2026-12-25 最新範本建立並附帶 `docs/WEBAPP-RULES.md` 與 `.webapp-kit`。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- 發布階段更新（詳見文末紀錄）。
+- **GitHub 公開清單 `webApps`**：已登記並推送 **`v137`**（提交 `4055f517e71570d938651db9f3a321f890cef4c8`，`app75` / `summary75`，`timeTools` 分類，`data-version-file data-beta`，第 76 款公開工具；含 `about/cycle-private/index.html`、`about/zh-tw/cycle-private/index.html`、`about/cards/cycle-private.svg` 與 `sitemap.xml`，`webApps/tools/verify.mjs` 36/36 通過）。
+- **Local 清單（`catalog.mjs` / `@catalog`）**：執行 `catalog.mjs --add` 時 `@catalog` 鎖正被其他程序 (`node 39668`) 持有逾 10 分鐘而等候逾時，尚未寫入 `catalog.local`；待 `@catalog` 釋放後補跑 `node C:\projects\webApp\webapp-kit\tools\catalog.mjs --add cycle-private "私密經期日曆"` 與 `--refresh`。
+- **主站 `sitemap-sync`**：受限於本機當下無法直連 `peterkuo.github.io`（ISP/網路逾時），需待連線恢復後重跑 `node tools/publish.mjs`（於 `webApps`）補驗 Sitemap。
 
 ## 本機預覽、測試、建置及發布指令
 ```sh
@@ -38,9 +40,10 @@ node tools/publish.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 儲存庫：`https://github.com/peterkuo/cycle-private`（public，`main` 分支）
-- Pages 來源：`main` / `/`（根目錄）
+- 儲存庫：`https://github.com/peterkuo/cycle-private`（public，`main` 分支，首發提交 `578771da18f77345f733ad6f3b3316cae37d6eb8`）
+- Pages 來源：`main` / `/`（根目錄，deployment `8836192092` 狀態 `success`，build `built`）
 - 正式網址：`https://peterkuo.github.io/cycle-private/`
+- 註：因本機 `gh` OAuth token 未含 `workflow` scope，已依同批專案慣例移除 `.github/workflows/verify.yml`，本機驗證與 `tools/verify.mjs` 完整保留。
 
 ## 如何查核線上版本與本機待發布內容
 - 查核 `git rev-parse HEAD` 與 `git ls-remote origin refs/heads/main`，並檢查 `https://peterkuo.github.io/cycle-private/version.js`。
