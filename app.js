@@ -383,7 +383,7 @@
     const el = $('version');
     if (!el) return;
     el.replaceChildren();
-    el.append(document.createTextNode(RELEASE + ' · Beta '));
+    el.append(document.createTextNode(RELEASE + ' '));
     const credit = document.createElement('span');
     credit.className = 'credit-text';
     credit.textContent = 'by TaiOne';
