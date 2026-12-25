@@ -1,0 +1,25 @@
+{
+  "name": "Cycle Private",
+  "short_name": "Cycle Private",
+  "description": "100% local, zero-cloud private period & ovulation calendar with encrypted backups, .ics reminders, and optional PIN lock.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf6f4",
+  "theme_color": "#faf6f4",
+  "icons": [
+    {
+      "src": "./icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

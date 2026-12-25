@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#faf6f4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Cycle Private">
+  <meta name="description" content="100% local, zero-cloud private period and ovulation calendar. Track flow and symptoms offline with encrypted JSON backup, .ics reminders, and optional PIN lock.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Cycle Private">
+  <meta property="og:description" content="Zero-cloud private period & ovulation calendar stored 100% on your device. Encrypted backups, .ics calendar reminders, and optional PIN lock.">
+  <title>Cycle Private</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <strong id="appTitle" class="brand-title">Cycle Private</strong>
+        <small id="version" class="release-tag" dir="ltr"></small>
+      </div>
+      <div class="topbar-actions">
+        <span class="privacy-chip" id="privacyChip" data-text="localOnlyBadge" title="100% on-device">On-device only</span>
+        <button id="lockNowBtn" type="button" class="icon-btn" aria-label="Lock" hidden>🔒</button>
+        <select id="language" aria-label="Language"></select>
+        <button id="helpBtn" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span id="errorBannerText" data-text="unexpectedError">Something went wrong. Your saved data is safe.</span>
+      <button id="errorReloadBtn" type="button" class="ghost-btn sm-btn" data-text="reloadBtn">Reload</button>
+    </div>
+
+    <div id="iosBanner" class="soft-banner" role="region" aria-label="Install tip" hidden>
+      <span class="soft-banner-text" data-text="iosTip">Add to Home Screen to avoid Safari clearing data after 7 days inactive.</span>
+      <div class="soft-banner-actions">
+        <button id="iosGuideBtn" type="button" class="pill-btn accent-outline sm-btn" data-text="viewGuide">Guide</button>
+        <button id="iosDismissBtn" type="button" class="icon-btn sm-icon" aria-label="Dismiss">×</button>
+      </div>
+    </div>
+
+    <div id="sampleBanner" class="soft-banner sample-banner" role="region" aria-label="Sample data notice" hidden>
+      <span class="soft-banner-text" data-text="sampleNotice">Showing sample cycles so you can explore right away. Edit any day or start blank.</span>
+      <div class="soft-banner-actions">
+        <button id="clearSampleBtn" type="button" class="pill-btn accent-outline sm-btn" data-text="startBlank">Start blank</button>
+      </div>
+    </div>
+
+    <main class="workspace">
+      <section class="summary-col" aria-label="Cycle overview">
+        <div class="card hero-card">
+          <div class="hero-top">
+            <span class="phase-pill" id="phasePill">—</span>
+            <span class="backup-hint" id="backupStatusPill" hidden></span>
+          </div>
+          <div class="hero-countdown">
+            <output id="heroNumber" class="hero-number" dir="ltr">—</output>
+            <div class="hero-copy">
+              <p id="heroLabel" class="hero-label">—</p>
+              <p id="heroSub" class="hero-sub">—</p>
+            </div>
+          </div>
+
+          <div class="stats-grid" aria-label="Cycle averages">
+            <div class="stat-box">
+              <span class="stat-label" data-text="avgCycleLabel">Avg cycle</span>
+              <strong id="avgCycleVal" class="stat-val" dir="ltr">28 d</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label" data-text="avgPeriodLabel">Avg period</span>
+              <strong id="avgPeriodVal" class="stat-val" dir="ltr">5 d</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label" data-text="nextPeriodLabel">Next est.</span>
+              <strong id="nextPeriodVal" class="stat-val" dir="ltr">—</strong>
+            </div>
+          </div>
+
+          <div class="primary-cta-row">
+            <button id="logTodayBtn" type="button" class="primary-btn" data-text="logToday">Log period today</button>
+          </div>
+
+          <div class="quick-tools" aria-label="Data and privacy tools">
+            <button id="openBackupBtn" type="button" class="tool-btn" data-text="backupBtn">Backup</button>
+            <button id="openIcsBtn" type="button" class="tool-btn" data-text="icsBtn">.ics Reminder</button>
+            <button id="openPinBtn" type="button" class="tool-btn" data-text="pinBtn">PIN Lock</button>
+          </div>
+          <p class="medical-note" data-text="medicalNote">Estimates are for personal reflection only, not for contraception or medical diagnosis.</p>
+        </div>
+
+        <section id="dayEditor" class="card editor-card" aria-label="Selected day log">
+          <div class="editor-head">
+            <div>
+              <h2 id="selectedDateLabel" class="editor-title">—</h2>
+              <p id="selectedMeta" class="editor-meta">—</p>
+            </div>
+            <button id="markStartBtn" type="button" class="ghost-btn sm-btn" data-text="markCycleStart">Start period here</button>
+          </div>
+
+          <div class="toggle-row">
+            <label class="switch-label" for="periodToggle">
+              <span data-text="periodDayLabel">Period day</span>
+              <input id="periodToggle" type="checkbox" class="toggle-input">
+              <span class="toggle-track" aria-hidden="true"></span>
+            </label>
+            <button id="clearDayBtn" type="button" class="text-danger-btn" data-text="clearDay" hidden>Clear day</button>
+          </div>
+
+          <div id="flowGroup" class="field-group" hidden>
+            <span class="field-label" data-text="flowLabel">Flow</span>
+            <div class="chip-row" role="group" aria-label="Flow intensity">
+              <button type="button" class="chip-btn flow-chip" data-flow="spotting" data-text="flowSpotting">Spotting</button>
+              <button type="button" class="chip-btn flow-chip" data-flow="light" data-text="flowLight">Light</button>
+              <button type="button" class="chip-btn flow-chip" data-flow="medium" data-text="flowMedium">Medium</button>
+              <button type="button" class="chip-btn flow-chip" data-flow="heavy" data-text="flowHeavy">Heavy</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" data-text="symptomsLabel">Symptoms</span>
+            <div id="symptomChips" class="chip-row" role="group" aria-label="Symptoms"></div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" data-text="moodLabel">Mood</span>
+            <div id="moodChips" class="chip-row" role="group" aria-label="Mood"></div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="dayNoteInput" data-text="noteLabel">Private note</label>
+            <textarea id="dayNoteInput" rows="2" maxlength="500" data-placeholder="notePlaceholder" placeholder="Saved only on this device…"></textarea>
+          </div>
+        </section>
+      </section>
+
+      <section class="calendar-col" aria-label="Monthly calendar">
+        <div class="card calendar-card">
+          <div class="cal-header">
+            <div class="cal-nav-left">
+              <button id="prevMonthBtn" type="button" class="icon-btn nav-btn" aria-label="Previous month">‹</button>
+              <h1 id="monthTitle" class="month-title">—</h1>
+              <button id="nextMonthBtn" type="button" class="icon-btn nav-btn" aria-label="Next month">›</button>
+            </div>
+            <button id="todayBtn" type="button" class="ghost-btn sm-btn" data-text="todayBtn">Today</button>
+          </div>
+
+          <div id="weekdaysRow" class="weekdays-row" aria-hidden="true"></div>
+          <div id="calendarGrid" class="calendar-grid" role="grid" aria-label="Period calendar"></div>
+
+          <div class="legend-row" aria-label="Calendar legend">
+            <span class="legend-item"><i class="dot dot-period"></i><span data-text="legendPeriod">Period</span></span>
+            <span class="legend-item"><i class="dot dot-pred"></i><span data-text="legendPredicted">Predicted</span></span>
+            <span class="legend-item"><i class="dot dot-fertile"></i><span data-text="legendFertile">Fertile window</span></span>
+            <span class="legend-item"><i class="dot dot-ovulation"></i><span data-text="legendOvulation">Ovulation est.</span></span>
+            <span class="legend-item"><i class="dot dot-symptom"></i><span data-text="legendLogged">Notes / symptoms</span></span>
+          </div>
+        </div>
+
+        <div class="card history-mini-card">
+          <div class="history-head">
+            <h2 class="sub-heading" data-text="recentCyclesTitle">Recent cycles</h2>
+            <span id="cycleCountBadge" class="count-badge" dir="ltr">0</span>
+          </div>
+          <ul id="cycleList" class="cycle-list"></ul>
+          <p id="cycleEmptyMsg" class="empty-hint" data-text="recentCyclesEmpty" hidden>Log at least one period day to view your cycle summary.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast with optional Undo -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" type="button" class="toast-undo" data-text="undoBtn" hidden>Undo</button>
+  </div>
+
+  <!-- PIN Lock Overlay -->
+  <div id="lockScreen" class="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lockTitle" hidden>
+    <div class="lock-card">
+      <div class="lock-emblem" aria-hidden="true"></div>
+      <h2 id="lockTitle" data-text="lockScreenTitle">Cycle Private is locked</h2>
+      <p class="lock-sub" data-text="lockScreenHint">Enter your local PIN to view your calendar.</p>
+      <div id="pinDots" class="pin-dots" aria-hidden="true"></div>
+      <p id="lockError" class="form-error" role="alert" hidden></p>
+      <div id="pinKeypad" class="pin-keypad" dir="ltr"></div>
+      <button id="forgotPinBtn" type="button" class="text-danger-btn" data-text="forgotPin">Forgot PIN? Wipe data</button>
+    </div>
+  </div>
+
+  <!-- Help & Preferences Dialog -->
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <div class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button type="button" class="icon-btn dialog-close" data-close-dialog="helpDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="share-top-box">
+        <button id="shareAppBtn" type="button" class="pill-btn accent-solid" data-text="shareApp">Share this tool</button>
+        <p class="micro-note" data-text="shareNote">Shares only the public tool URL — never your calendar data.</p>
+      </div>
+
+      <section class="help-section">
+        <h3 data-text="privacyHeading">100% private &amp; offline</h3>
+        <p data-text="privacyBody"></p>
+        <p class="storage-status" id="storagePersistStatus"></p>
+      </section>
+
+      <section class="help-section">
+        <h3 data-text="prefsHeading">Preferences</h3>
+        <div class="pref-row">
+          <label for="weekStartSelect" data-text="weekStartLabel">First day of week</label>
+          <select id="weekStartSelect">
+            <option value="0" data-text="sunday">Sunday</option>
+            <option value="1" data-text="monday">Monday</option>
+          </select>
+        </div>
+        <div class="pref-row">
+          <label for="cycleOverrideInput" data-text="cycleOverrideLabel">Cycle length override (days, optional)</label>
+          <input id="cycleOverrideInput" type="number" min="21" max="45" inputmode="numeric" data-placeholder="autoPlaceholder" placeholder="Auto">
+        </div>
+        <div class="pref-row">
+          <label for="periodOverrideInput" data-text="periodOverrideLabel">Period length override (days, optional)</label>
+          <input id="periodOverrideInput" type="number" min="2" max="10" inputmode="numeric" data-placeholder="autoPlaceholder" placeholder="Auto">
+        </div>
+        <div class="pref-row">
+          <label class="switch-label inline-switch" for="icsDiscreetHelpToggle">
+            <span data-text="icsDiscreetLabel">Discreet .ics calendar event title</span>
+            <input id="icsDiscreetHelpToggle" type="checkbox" class="toggle-input" checked>
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="help-section">
+        <h3 data-text="dangerHeading">Data management</h3>
+        <div class="dialog-action-row">
+          <button id="helpBackupBtn" type="button" class="pill-btn accent-outline" data-text="backupBtn">Backup</button>
+          <button id="helpLoadSampleBtn" type="button" class="ghost-btn" data-text="loadSample">Load sample</button>
+          <button id="helpWipeBtn" type="button" class="danger-outline-btn" data-text="wipeAllBtn">Destroy all data</button>
+        </div>
+      </section>
+
+      <!-- web:install -->
+      <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+      <p data-text="browserUpdates"></p>
+      <span id="updateStatus" role="status"></span>
+      <a id="offline" href="./offline.html" download="cycle-private.html">
+        <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+      </a>
+      <p data-text="downloadHelp"></p>
+      <details id="versions">
+        <summary data-text="pastTitle">Version history</summary>
+        <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+        <p data-text="pastHint"></p>
+        <p id="versionNotice" role="status" hidden></p>
+        <ul id="pastVersions"></ul>
+        <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+      </details>
+      <h3>iPhone / iPad</h3>
+      <p data-text="installApple"></p>
+      <h3>Android</h3>
+      <p data-text="installAndroid"></p>
+      <!-- /web:install -->
+    </div>
+    <footer class="dialog-footer">
+      <p data-text="author"></p>
+      <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      <a id="otherAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">See TaiOne's other apps ↗</a>
+    </footer>
+  </dialog>
+
+  <!-- Backup & Restore Dialog -->
+  <dialog id="backupDialog" aria-labelledby="backupTitle">
+    <div class="dialog-head">
+      <h2 id="backupTitle" data-text="backupTitle">Backup &amp; Restore</h2>
+      <button type="button" class="icon-btn dialog-close" data-close-dialog="backupDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="backup-meta-line" id="lastBackupText"></p>
+
+      <section class="help-section">
+        <h3 data-text="exportEncryptedHeading">Encrypted JSON backup (Recommended)</h3>
+        <p class="micro-note" data-text="exportEncryptedNote">Encrypted on your device with AES-256-GCM before download. Safe to store in cloud drives.</p>
+        <div class="form-stack">
+          <input id="encPass1" type="password" autocomplete="new-password" data-placeholder="passPlaceholder" placeholder="Passphrase (min 6 chars)">
+          <input id="encPass2" type="password" autocomplete="new-password" data-placeholder="passConfirmPlaceholder" placeholder="Confirm passphrase">
+          <p id="encError" class="form-error" role="alert" hidden></p>
+          <button id="exportEncryptedBtn" type="button" class="pill-btn accent-solid" data-text="exportEncryptedBtn">Download encrypted backup</button>
+        </div>
+      </section>
+
+      <section class="help-section">
+        <h3 data-text="exportPlainHeading">Plain JSON backup</h3>
+        <p class="micro-note" data-text="exportPlainNote">Human-readable format. Keep this file strictly private.</p>
+        <button id="exportPlainBtn" type="button" class="pill-btn accent-outline" data-text="exportPlainBtn">Download plain JSON</button>
+      </section>
+
+      <section class="help-section">
+        <h3 data-text="restoreHeading">Restore from JSON</h3>
+        <input id="restoreFileInput" type="file" accept="application/json,.json" class="file-input">
+        <div id="restorePassBox" class="form-stack" hidden>
+          <p class="micro-note" data-text="restoreEncryptedHint">This backup is encrypted. Enter its passphrase to decrypt.</p>
+          <input id="restorePassInput" type="password" autocomplete="current-password" data-placeholder="passPlaceholder" placeholder="Passphrase">
+          <button id="decryptBackupBtn" type="button" class="pill-btn accent-solid" data-text="decryptBtn">Decrypt &amp; preview</button>
+        </div>
+        <p id="restoreError" class="form-error" role="alert" hidden></p>
+        <div id="restorePreviewBox" class="preview-box" hidden>
+          <p id="restorePreviewText"></p>
+          <div class="dialog-action-row">
+            <button id="restoreMergeBtn" type="button" class="pill-btn accent-outline" data-text="mergeRestore">Merge</button>
+            <button id="restoreReplaceBtn" type="button" class="pill-btn accent-solid" data-text="replaceRestore">Replace all</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="help-section danger-zone">
+        <h3 data-text="dangerHeading">Data management</h3>
+        <p class="micro-note" data-text="wipeNote">Permanently removes all cycle logs, notes, settings, and PIN from this device.</p>
+        <button id="backupWipeBtn" type="button" class="danger-outline-btn" data-text="wipeAllBtn">Destroy all data</button>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- .ics Export Dialog -->
+  <dialog id="icsDialog" aria-labelledby="icsTitle">
+    <div class="dialog-head">
+      <h2 id="icsTitle" data-text="icsTitle">Calendar Reminder (.ics)</h2>
+      <button type="button" class="icon-btn dialog-close" data-close-dialog="icsDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p data-text="icsIntro">Export your next 3 predicted period start dates as a standard .ics file for Apple Calendar, Google Calendar, or Outlook.</p>
+      <div class="form-stack">
+        <label class="switch-label inline-switch" for="icsDiscreetToggle">
+          <span data-text="icsDiscreetLabel">Discreet .ics calendar event title</span>
+          <input id="icsDiscreetToggle" type="checkbox" class="toggle-input" checked>
+          <span class="toggle-track" aria-hidden="true"></span>
+        </label>
+        <div class="pref-row">
+          <label for="icsLeadDays" data-text="icsLeadLabel">Remind days before</label>
+          <select id="icsLeadDays">
+            <option value="0">0</option>
+            <option value="1">1</option>
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+          </select>
+        </div>
+        <div id="icsPreviewList" class="preview-box"></div>
+        <button id="downloadIcsBtn" type="button" class="pill-btn accent-solid" data-text="downloadIcsBtn">Download .ics reminder</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- PIN Setup Dialog -->
+  <dialog id="pinDialog" aria-labelledby="pinDialogTitle">
+    <div class="dialog-head">
+      <h2 id="pinDialogTitle" data-text="pinTitle">Local PIN Lock</h2>
+      <button type="button" class="icon-btn dialog-close" data-close-dialog="pinDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="micro-note" data-text="pinPrivacyTruth">Protects against casual shoulder-surfing on your device. Stored only as a salted SHA-256 hash — never in plain text. If you forget it, you can only wipe local data.</p>
+      <div id="pinUnsetView" class="form-stack">
+        <input id="newPin1" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" data-placeholder="pinNewPlaceholder" placeholder="4–6 digit PIN">
+        <input id="newPin2" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" data-placeholder="pinConfirmPlaceholder" placeholder="Confirm PIN">
+        <p id="pinSetupError" class="form-error" role="alert" hidden></p>
+        <button id="savePinBtn" type="button" class="pill-btn accent-solid" data-text="enablePinBtn">Enable PIN lock</button>
+      </div>
+      <div id="pinSetView" class="form-stack" hidden>
+        <p class="status-good" data-text="pinEnabledStatus">PIN lock is active on this device.</p>
+        <div class="dialog-action-row">
+          <button id="pinLockNowBtn" type="button" class="pill-btn accent-solid" data-text="lockNowBtn">Lock now</button>
+          <button id="removePinBtn" type="button" class="danger-outline-btn" data-text="removePinBtn">Remove PIN</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Wipe Confirmation Dialog -->
+  <dialog id="wipeDialog" aria-labelledby="wipeTitle">
+    <div class="dialog-head">
+      <h2 id="wipeTitle" data-text="wipeConfirmTitle">Destroy all local data?</h2>
+      <button type="button" class="icon-btn dialog-close" data-close-dialog="wipeDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p data-text="wipeConfirmBody">This will permanently erase every period log, symptom, note, preference, and PIN stored on this device. This cannot be undone unless you have a backup.</p>
+      <label class="checkbox-confirm">
+        <input id="wipeAckCheckbox" type="checkbox">
+        <span data-text="wipeAckText">I understand this permanently deletes all my local data.</span>
+      </label>
+      <div class="dialog-action-row">
+        <button type="button" class="ghost-btn" data-close-dialog="wipeDialog" data-text="cancelBtn">Cancel</button>
+        <button id="confirmWipeBtn" type="button" class="danger-solid-btn" disabled data-text="confirmWipeBtn">Yes, destroy everything</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
