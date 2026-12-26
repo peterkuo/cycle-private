@@ -2,7 +2,7 @@
 
 **Live site:** https://peterkuo.github.io/cycle-private/
 **Public directory:** https://peterkuo.github.io/webApps/
-**Status:** `v001 · Beta`
+**Status:** `v003`
 
 A gentle, 100% local, zero-cloud private period and ovulation calendar. All cycle logs, flow intensities, symptoms, moods, notes, and PIN hashes stay strictly inside your browser — no account, no server, no ads, and zero cloud uploads.
 

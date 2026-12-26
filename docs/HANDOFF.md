@@ -2,7 +2,7 @@
 
 ## 目標與使用情境
 - 產品名稱：**Cycle Private（私密經期日曆）**，資料夾／儲存庫／Pages 路徑皆為 `cycle-private`。
-- 100% 本機儲存、零雲端上傳的溫柔高質感經期與排卵預測日曆，首發標記 `v001 · Beta`。
+- 100% 本機儲存、零雲端上傳的溫柔高質感經期與排卵預測日曆，現行正式版 **`v003`**（已於 `v002` 轉正並加入意見回饋連結，`v003` 完成 `docs/REVIEW.md` Top 3 與關鍵 Bug 修繕）。
 - 三大架構防呆：① 引導加入主畫面（PWA Standalone 繞過 iOS Safari 7 天清資料）與持久儲存提示；② 本機 Web Crypto `AES-256-GCM` 加密／明文 JSON 備份還原；③ 標準 RFC 5545 `.ics` 行事曆提醒匯出（預設中性低調標題）。另附可選本機 PIN 碼鎖（加鹽 SHA-256 雜湊）與二次確認一鍵銷毀資料。
 
 ## 使用者已確認的偏好、專案例外及原因
@@ -53,11 +53,14 @@ node tools/publish.mjs
 - Google Search Console：未設定（需使用者另案確認）。
 
 ## 已測項目與結果、實機待測項目
-- `node --test tools/verify.mjs`：18/18 通過。
-- 語法檢查：`app.js`、`locales.js`、`site.js`、`download.js`、`versions.js`、`sw.js` 全數通過。
-- `tools/directory-names.json`：18 語系名稱驗證通過。
-- 無頭 Edge CDP 驗收：靜態 113 個 ID 0 重複、0 寫死根路徑、0 `console.error` / `pageerror` / 失敗請求；桌面 `1280×800` 與手機 `390×844` 無水平溢位、核心流程（記錄今天、繁中／英／阿拉伯 RTL 切換、PIN 設定／錯誤拒收／正確解鎖、Web Crypto 可用、`.ics` 預覽 3 筆、銷毀資料確認閘門、重整持久化、`offline.html` 離線開啟）全數通過。
-- 實機待測：iOS Safari 加入主畫面後 7 天免清資料體驗、`.ics` 匯入 Apple/Google 日曆提醒、實機螢幕鍵盤捲動與 iPhone 頂端模糊區確認、後台 GoatCounter 入帳。
+- **`v003`（2026-12-26，依 `docs/REVIEW.md` 修繕 Top 3 與關鍵 Bug）**：
+  - 修正 `buildIcsContent()` 鬧鐘 `TRIGGER` 公式（提前 N 天早 9 點改為 `-P(N-1)DT15H`／`-PT15H`，不再算成前 N+1 天 15:00）。
+  - 修正 `#markStartBtn` 絕不預寫未來日期（最多補填至今天為止，且不覆寫既有紀錄流量），並為 `#logTodayBtn` 補上 Toast Undo 復原鈕與就地 4 顆精簡流量快選（`#heroFlowRow`）。
+  - Hero 卡片 80/20 瘦身：撤除 `.quick-tools` 三顆磚頭按鈕，將備份與 PIN 鎖統一收進「？」（`#helpDialog`），行事曆提醒改為無工程師腔輕量連結（`#openIcsBtn`）；`#lockNowBtn` 的 `🔒` Emoji 換為單色 inline SVG；同步更新 `README.md` 版號為 `v003`。
+  - 手機單手體驗與互動聯動：`.chip-btn`、`.sm-btn`、`.text-danger-btn`、`.sm-icon` 全面拉高至 `44px`；手機點擊 `#calendarGrid` 自動平滑捲動並微光聚焦 `#dayEditor`；桌面 `#calendarGrid` 支援方向鍵操作；`.cycle-item` 改為可點擊跳轉月份；`#sampleBanner` 與 `#iosBanner` 互斥顯示。
+  - PIN 鎖屏收斂：記錄實際 PIN 位數（4–6 碼），`#pinDots` 依實際位數渲染，滿位輸錯立即清空並顯示錯誤提示。
+  - 驗證結果：`node tools/prepare-preview.mjs`（`v003` + `offline.html` 重建）、`node --test tools/verify.mjs` **18/18 通過**、`stability-lint` **0 error**、`stability-smoke` **5/5 gates 通過**。
+- 實機待測：iOS Safari 加入主畫面後 7 天免清資料體驗、`.ics` 匯入 Apple/Google 日曆提醒時間確認、實機螢幕鍵盤捲動與 iPhone 頂端模糊區確認、後台 GoatCounter 入帳。
 
 ## 已知限制與下一步
 - 次要 13 語系（除 `en`/`zh-TW`/`zh-CN`/`ja`/`ko` 外）之症狀與備份彈窗長句暫沿用英文，待轉正時補齊完整在地翻譯。

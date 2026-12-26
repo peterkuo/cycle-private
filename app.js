@@ -480,8 +480,9 @@
     const isStandalone = navigator.standalone === true ||
       (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
     const isFile = location.protocol === 'file:';
-    $('iosBanner').hidden = !(isIos && !isStandalone && !isFile && !meta.iosTipDismissed);
-    $('sampleBanner').hidden = !state.isSample;
+    const showSample = Boolean(state.isSample);
+    $('sampleBanner').hidden = !showSample;
+    $('iosBanner').hidden = showSample || !(isIos && !isStandalone && !isFile && !meta.iosTipDismissed);
     $('lockNowBtn').hidden = !pinMeta;
   }
 
@@ -491,6 +492,15 @@
     const logBtn = $('logTodayBtn');
     logBtn.textContent = todayEntry?.period ? t('unlogToday') : t('logToday');
     logBtn.classList.toggle('is-active', Boolean(todayEntry?.period));
+
+    const heroFlowRow = $('heroFlowRow');
+    if (heroFlowRow) {
+      heroFlowRow.hidden = !todayEntry?.period;
+      const activeFlow = todayEntry?.flow || 'medium';
+      for (const btn of heroFlowRow.querySelectorAll('.hero-flow-chip')) {
+        btn.classList.toggle('is-active', btn.dataset.flow === activeFlow);
+      }
+    }
 
     $('avgCycleVal').textContent = t('daysShort', { n: pred.avgCycle });
     $('avgPeriodVal').textContent = t('daysShort', { n: pred.avgPeriod });
@@ -716,6 +726,10 @@
     for (const c of recent) {
       const li = document.createElement('li');
       li.className = 'cycle-item';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cycle-item-btn';
+      btn.dataset.start = c.start;
       const range = document.createElement('span');
       range.className = 'cycle-range';
       range.textContent = formatShortDate(c.start) + ' – ' + formatShortDate(c.end);
@@ -724,7 +738,8 @@
       const parts = [t('cycleSpanLabel', { len: c.periodLen })];
       parts.push(c.cycleLen ? t('cycleGapLabel', { gap: c.cycleLen }) : t('cycleOngoing'));
       m.textContent = parts.join(' · ');
-      li.append(range, m);
+      btn.append(range, m);
+      li.append(btn);
       list.append(li);
     }
   }
@@ -942,9 +957,11 @@
         'DESCRIPTION:' + escapeIcsText(t('medicalNote'))
       );
       if (lead > 0) {
+        const triggerDays = lead - 1;
+        const trigger = triggerDays > 0 ? '-P' + triggerDays + 'DT15H' : '-PT15H';
         lines.push(
           'BEGIN:VALARM',
-          'TRIGGER:-P' + lead + 'DT9H',
+          'TRIGGER:' + trigger,
           'ACTION:DISPLAY',
           'DESCRIPTION:' + escapeIcsText(title),
           'END:VALARM'
@@ -976,10 +993,14 @@
   }
 
   // PIN lock screen
+  function getExpectedPinLen() {
+    return (pinMeta && pinMeta.len >= 4 && pinMeta.len <= 6) ? pinMeta.len : 6;
+  }
+
   function renderPinDots() {
     const wrap = $('pinDots');
     wrap.replaceChildren();
-    const expected = 6;
+    const expected = getExpectedPinLen();
     for (let i = 0; i < expected; i++) {
       const d = document.createElement('span');
       d.className = 'pin-dot' + (i < pinBuffer.length ? ' is-filled' : '');
@@ -1026,16 +1047,22 @@
   }
 
   function handlePinKey(k) {
+    const maxLen = getExpectedPinLen();
     if (k === '⌫') {
       pinBuffer = pinBuffer.slice(0, -1);
+      $('lockError').hidden = true;
       renderPinDots();
     } else if (k === '✓') {
       verifyPinAttempt();
-    } else if (pinBuffer.length < 6) {
+    } else if (pinBuffer.length < maxLen) {
+      $('lockError').hidden = true;
       pinBuffer += k;
       renderPinDots();
-      if (pinBuffer.length === 4 || pinBuffer.length === 5 || pinBuffer.length === 6) {
-        // Check silently if exact length matches saved PIN
+      if (pinMeta?.len && pinBuffer.length === maxLen) {
+        verifyPinAttempt();
+      } else if (!pinMeta?.len && pinBuffer.length === 6) {
+        verifyPinAttempt();
+      } else if (!pinMeta?.len && (pinBuffer.length === 4 || pinBuffer.length === 5)) {
         hashPin(pinBuffer, pinMeta.salt).then(res => {
           if (res.hash === pinMeta.hash) {
             $('lockScreen').hidden = true;
@@ -1130,6 +1157,17 @@
     });
 
     // Calendar day selection
+    const highlightEditorOnMobile = () => {
+      if (window.innerWidth > 860) return;
+      const editor = $('dayEditor');
+      if (!editor) return;
+      editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      editor.classList.remove('is-highlighted');
+      void editor.offsetWidth;
+      editor.classList.add('is-highlighted');
+      setTimeout(() => editor.classList.remove('is-highlighted'), 500);
+    };
+
     $('calendarGrid').addEventListener('click', e => {
       const cell = e.target.closest('.day-cell');
       if (!cell || !cell.dataset.date) return;
@@ -1140,27 +1178,80 @@
         viewMonth = d.getMonth();
       }
       renderAll();
+      highlightEditorOnMobile();
     });
 
-    // Hero CTA & Quick Tools
+    $('calendarGrid').addEventListener('keydown', e => {
+      const deltaMap = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+      const delta = deltaMap[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      const base = selectedDate || todayKey();
+      const next = addDays(base, delta);
+      selectedDate = next;
+      const d = parseKey(next);
+      if (d) {
+        viewYear = d.getFullYear();
+        viewMonth = d.getMonth();
+      }
+      renderAll();
+      const target = $('calendarGrid').querySelector('.day-cell[data-date="' + next + '"]');
+      if (target) target.focus();
+    });
+
+    $('cycleList').addEventListener('click', e => {
+      const btn = e.target.closest('.cycle-item-btn');
+      if (!btn || !btn.dataset.start) return;
+      selectedDate = btn.dataset.start;
+      const d = parseKey(selectedDate);
+      if (d) {
+        viewYear = d.getFullYear();
+        viewMonth = d.getMonth();
+      }
+      renderAll();
+      if (window.innerWidth <= 860) {
+        const cal = document.querySelector('.calendar-card');
+        if (cal) cal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+
+    // Hero CTA & Quick Flow & Calendar Reminder Link
     $('logTodayBtn').addEventListener('click', () => {
       const today = todayKey();
+      const prevSnapshot = JSON.stringify(state.entries);
+      const wasSample = state.isSample;
       selectedDate = today;
       const now = new Date();
       viewYear = now.getFullYear();
       viewMonth = now.getMonth();
-      upsertEntry(today, entry => { entry.period = !entry.period; });
+      let isNowPeriod = false;
+      upsertEntry(today, entry => {
+        entry.period = !entry.period;
+        isNowPeriod = entry.period;
+      });
+      showToast(isNowPeriod ? t('todayPeriodLogged') : t('todayPeriodRemoved'), () => {
+        state.entries = JSON.parse(prevSnapshot);
+        state.isSample = wasSample;
+        saveState();
+        renderAll();
+      });
     });
 
-    $('openBackupBtn').addEventListener('click', () => {
-      updateBackupDialogMeta();
-      $('backupDialog').showModal();
+    $('heroFlowRow').addEventListener('click', e => {
+      const btn = e.target.closest('.hero-flow-chip');
+      if (!btn) return;
+      const today = todayKey();
+      selectedDate = today;
+      upsertEntry(today, entry => {
+        entry.period = true;
+        entry.flow = btn.dataset.flow;
+      });
     });
+
     $('openIcsBtn').addEventListener('click', () => {
       renderIcsPreview();
       $('icsDialog').showModal();
     });
-    $('openPinBtn').addEventListener('click', openPinDialog);
 
     // Day editor
     $('periodToggle').addEventListener('change', e => {
@@ -1169,18 +1260,25 @@
     $('markStartBtn').addEventListener('click', () => {
       touchRealData();
       const pred = calcPredictions();
+      const today = todayKey();
       const n = pred.avgPeriod;
       const prevSnapshot = JSON.stringify(state.entries);
+      let marked = 0;
       for (let i = 0; i < n; i++) {
         const k = addDays(selectedDate, i);
-        const cur = state.entries[k] || { period: false, flow: 'medium', symptoms: [], mood: '', note: '' };
+        if (i > 0 && k > today) break;
+        const existed = Boolean(state.entries[k]);
+        const cur = state.entries[k]
+          ? { ...state.entries[k], symptoms: [...(state.entries[k].symptoms || [])] }
+          : { period: false, flow: 'medium', symptoms: [], mood: '', note: '' };
         cur.period = true;
-        if (i === 0 || i === n - 1) cur.flow = 'light';
+        if (!existed && (i === 0 || i === n - 1)) cur.flow = 'light';
         state.entries[k] = cur;
+        marked++;
       }
       saveState();
       renderAll();
-      showToast(t('cycleStartMarked', { n }), () => {
+      showToast(t('cycleStartMarked', { n: marked }), () => {
         state.entries = JSON.parse(prevSnapshot);
         saveState();
         renderAll();
@@ -1303,6 +1401,10 @@
       $('helpDialog').close();
       updateBackupDialogMeta();
       $('backupDialog').showModal();
+    });
+    $('helpPinBtn').addEventListener('click', () => {
+      $('helpDialog').close();
+      openPinDialog();
     });
     $('helpLoadSampleBtn').addEventListener('click', () => {
       state = buildSampleState();
@@ -1443,6 +1545,7 @@
         return;
       }
       pinMeta = await hashPin(p1);
+      pinMeta.len = p1.length;
       safeSet(KEY_PIN, JSON.stringify(pinMeta));
       $('newPin1').value = '';
       $('newPin2').value = '';

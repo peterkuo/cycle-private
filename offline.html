@@ -208,8 +208,8 @@ button {
 }
 
 .sm-icon {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
   border-color: transparent;
   background: transparent;
   font-size: 1.15rem;
@@ -431,28 +431,39 @@ button {
   background: var(--ink);
 }
 
-.quick-tools {
+.hero-flow-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
   margin-bottom: 10px;
 }
 
-.tool-btn {
-  min-height: var(--tap-min);
-  padding: 6px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 0.82rem;
-  font-weight: 600;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+.hero-flow-chip {
+  padding: 6px 4px;
+  text-align: center;
+  white-space: nowrap;
 }
 
-.tool-btn:hover {
-  background: var(--surface-soft);
-  border-color: var(--accent);
+.hero-secondary-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+
+.hero-link-btn {
+  min-height: var(--tap-min);
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-dark);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.hero-link-btn:hover {
+  background: var(--accent-soft);
 }
 
 .medical-note {
@@ -479,7 +490,7 @@ button {
 }
 
 .sm-btn {
-  min-height: 38px;
+  min-height: var(--tap-min);
   padding: 6px 12px;
   font-size: 0.82rem;
 }
@@ -534,7 +545,7 @@ button {
 }
 
 .text-danger-btn {
-  min-height: 38px;
+  min-height: var(--tap-min);
   padding: 4px 10px;
   background: transparent;
   color: var(--danger);
@@ -872,8 +883,8 @@ button {
 }
 
 .chip-btn {
-  min-height: 36px;
-  padding: 5px 12px;
+  min-height: var(--tap-min);
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
   background: var(--surface);
@@ -950,16 +961,46 @@ textarea {
   gap: 8px;
 }
 
+.editor-card.is-highlighted {
+  animation: editorGlow 0.45s ease;
+}
+
+@keyframes editorGlow {
+  0% {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(169, 79, 94, 0.22);
+  }
+  100% {
+    border-color: var(--line);
+    box-shadow: var(--shadow);
+  }
+}
+
 .cycle-item {
+  padding: 0;
+}
+
+.cycle-item-btn {
+  width: 100%;
+  min-height: var(--tap-min);
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 6px 12px;
   padding: 10px 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: var(--surface-soft);
+  color: var(--ink);
   font-size: 0.86rem;
+  text-align: start;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cycle-item-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .cycle-range {
@@ -1446,15 +1487,6 @@ dialog::backdrop {
     height: 62px;
     font-size: 1.45rem;
   }
-
-  .quick-tools {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .tool-btn {
-    font-size: 0.78rem;
-    padding: 4px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1478,7 +1510,12 @@ dialog::backdrop {
       </div>
       <div class="topbar-actions">
         <span class="privacy-chip" id="privacyChip" data-text="localOnlyBadge" title="100% on-device">On-device only</span>
-        <button id="lockNowBtn" type="button" class="icon-btn" aria-label="Lock" hidden>🔒</button>
+        <button id="lockNowBtn" type="button" class="icon-btn" aria-label="Lock" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+        </button>
         <select id="language" aria-label="Language"></select>
         <button id="helpBtn" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
@@ -1538,10 +1575,15 @@ dialog::backdrop {
             <button id="logTodayBtn" type="button" class="primary-btn" data-text="logToday">Log period today</button>
           </div>
 
-          <div class="quick-tools" aria-label="Data and privacy tools">
-            <button id="openBackupBtn" type="button" class="tool-btn" data-text="backupBtn">Backup</button>
-            <button id="openIcsBtn" type="button" class="tool-btn" data-text="icsBtn">.ics Reminder</button>
-            <button id="openPinBtn" type="button" class="tool-btn" data-text="pinBtn">PIN Lock</button>
+          <div id="heroFlowRow" class="hero-flow-row" role="group" aria-label="Flow intensity" hidden>
+            <button type="button" class="chip-btn hero-flow-chip" data-flow="spotting" data-text="flowSpotting">Spotting</button>
+            <button type="button" class="chip-btn hero-flow-chip" data-flow="light" data-text="flowLight">Light</button>
+            <button type="button" class="chip-btn hero-flow-chip" data-flow="medium" data-text="flowMedium">Medium</button>
+            <button type="button" class="chip-btn hero-flow-chip" data-flow="heavy" data-text="flowHeavy">Heavy</button>
+          </div>
+
+          <div class="hero-secondary-row">
+            <button id="openIcsBtn" type="button" class="hero-link-btn" data-text="heroIcsLink">Add discreet calendar reminder ↗</button>
           </div>
           <p class="medical-note" data-text="medicalNote">Estimates are for personal reflection only, not for contraception or medical diagnosis.</p>
         </div>
@@ -1693,6 +1735,7 @@ dialog::backdrop {
         <h3 data-text="dangerHeading">Data management</h3>
         <div class="dialog-action-row">
           <button id="helpBackupBtn" type="button" class="pill-btn accent-outline" data-text="backupBtn">Backup</button>
+          <button id="helpPinBtn" type="button" class="pill-btn accent-outline" data-text="pinBtn">PIN Lock</button>
           <button id="helpLoadSampleBtn" type="button" class="ghost-btn" data-text="loadSample">Load sample</button>
           <button id="helpWipeBtn" type="button" class="danger-outline-btn" data-text="wipeAllBtn">Destroy all data</button>
         </div>
@@ -1852,7 +1895,7 @@ SOFTWARE.</pre></details>
     </div>
   </dialog>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1903,7 +1946,8 @@ const messages = {
     "logToday": "Log period today",
     "unlogToday": "Remove today’s period",
     "backupBtn": "Backup",
-    "icsBtn": ".ics Reminder",
+    "icsBtn": "Calendar reminder",
+    "heroIcsLink": "Add discreet calendar reminder ↗",
     "pinBtn": "PIN Lock",
     "medicalNote": "Estimates are for personal reflection only, not for contraception or medical diagnosis.",
     "markCycleStart": "Start period here",
@@ -1965,6 +2009,8 @@ const messages = {
     "metaRegular": "Tap toggle to log period, symptoms, or a private note.",
     "undoBtn": "Undo",
     "dayCleared": "Day cleared",
+    "todayPeriodLogged": "Today logged as period",
+    "todayPeriodRemoved": "Today’s period log removed",
     "sampleCleared": "Sample cleared — ready for your own logs",
     "sampleLoaded": "Sample cycles loaded",
     "cycleStartMarked": "Marked {n}-day period starting here",
@@ -1982,7 +2028,7 @@ const messages = {
     "cycleOverrideLabel": "Cycle length override (days, optional)",
     "periodOverrideLabel": "Period length override (days, optional)",
     "autoPlaceholder": "Auto",
-    "icsDiscreetLabel": "Discreet .ics calendar event title",
+    "icsDiscreetLabel": "Use discreet neutral calendar title",
     "dangerHeading": "Data management",
     "loadSample": "Load sample",
     "wipeAllBtn": "Destroy all data",
@@ -2013,14 +2059,14 @@ const messages = {
     "replaceRestore": "Replace all",
     "restoreDone": "Backup restored ({count} days)",
     "wipeNote": "Permanently removes all cycle logs, notes, settings, and PIN from this device.",
-    "icsTitle": "Calendar Reminder (.ics)",
-    "icsIntro": "Export your next 3 predicted period start dates as a standard .ics file for Apple Calendar, Google Calendar, or Outlook.",
+    "icsTitle": "Discreet Calendar Reminder",
+    "icsIntro": "Export your next 3 predicted period start dates as a standard calendar file (.ics) for Apple Calendar, Google Calendar, or Outlook.",
     "icsLeadLabel": "Remind days before",
     "icsEventDiscreet": "Personal check-in",
     "icsEventExplicit": "Estimated period start",
     "icsNeedData": "Log at least one period day first to generate reminders.",
-    "downloadIcsBtn": "Download .ics reminder",
-    "icsDone": ".ics reminder file downloaded",
+    "downloadIcsBtn": "Download calendar reminder",
+    "icsDone": "Calendar reminder file downloaded",
     "pinTitle": "Local PIN Lock",
     "pinPrivacyTruth": "Protects against casual shoulder-surfing on your device. Stored only as a salted SHA-256 hash — never in plain text. If you forget it, you can only wipe local data.",
     "pinNewPlaceholder": "4–6 digit PIN",
@@ -2091,7 +2137,8 @@ const messages = {
     "logToday": "記錄今天經期",
     "unlogToday": "取消今天經期",
     "backupBtn": "備份還原",
-    "icsBtn": "匯出 .ics",
+    "icsBtn": "低調行事曆提醒",
+    "heroIcsLink": "加入行事曆提醒（低調標題）↗",
     "pinBtn": "PIN 鎖",
     "medicalNote": "推算僅供個人觀察參考，不可作為避孕或醫療診斷依據。",
     "markCycleStart": "設為經期開始",
@@ -2153,6 +2200,8 @@ const messages = {
     "metaRegular": "可切換經期、選擇症狀或留下私密備註。",
     "undoBtn": "復原",
     "dayCleared": "已清除此日紀錄",
+    "todayPeriodLogged": "已記錄今天為經期",
+    "todayPeriodRemoved": "已取消今天的經期紀錄",
     "sampleCleared": "已清空範例，可以開始記錄囉",
     "sampleLoaded": "已載入範例週期",
     "cycleStartMarked": "已標記 {n} 天連續經期",
@@ -2170,7 +2219,7 @@ const messages = {
     "cycleOverrideLabel": "自訂週期天數（選填）",
     "periodOverrideLabel": "自訂經期天數（選填）",
     "autoPlaceholder": "自動",
-    "icsDiscreetLabel": ".ics 行事曆使用低調中性標題",
+    "icsDiscreetLabel": "行事曆事件使用低調中性標題",
     "dangerHeading": "資料管理",
     "loadSample": "載入範例",
     "wipeAllBtn": "一鍵銷毀全部資料",
@@ -2201,14 +2250,14 @@ const messages = {
     "replaceRestore": "取代全部",
     "restoreDone": "已還原備份（{count} 筆）",
     "wipeNote": "將永久清除此裝置上的所有經期紀錄、備註、設定與 PIN 鎖。",
-    "icsTitle": "行事曆提醒（.ics）",
-    "icsIntro": "將未來 3 次預測經期起始日匯出為標準 .ics 檔，可匯入 Apple 行事曆、Google 日曆或 Outlook。",
+    "icsTitle": "低調行事曆提醒",
+    "icsIntro": "將未來 3 次預測經期起始日匯出為標準行事曆檔（.ics），可匯入 Apple 行事曆、Google 日曆或 Outlook。",
     "icsLeadLabel": "提前提醒天數",
     "icsEventDiscreet": "個人例行提醒",
     "icsEventExplicit": "預計經期開始",
     "icsNeedData": "請先記錄至少一天經期，才能產生提醒。",
-    "downloadIcsBtn": "下載 .ics 提醒檔",
-    "icsDone": "已下載 .ics 行事曆檔",
+    "downloadIcsBtn": "下載行事曆提醒檔",
+    "icsDone": "已下載行事曆提醒檔",
     "pinTitle": "本機 PIN 碼鎖",
     "pinPrivacyTruth": "防止借手機或旁人誤窺畫面；只儲存加鹽 SHA-256 雜湊值，不存明文 PIN。若忘記密碼，只能透過銷毀本機資料重設。",
     "pinNewPlaceholder": "輸入 4–6 位數字 PIN",
@@ -2279,7 +2328,8 @@ const messages = {
     "logToday": "记录今天经期",
     "unlogToday": "取消今天经期",
     "backupBtn": "备份还原",
-    "icsBtn": "导出 .ics",
+    "icsBtn": "低调日历提醒",
+    "heroIcsLink": "添加到日历提醒（低调标题）↗",
     "pinBtn": "PIN 锁",
     "medicalNote": "推算仅供参考，不可作为避孕或医疗诊断依据。",
     "markCycleStart": "设为经期开始",
@@ -2341,6 +2391,8 @@ const messages = {
     "metaRegular": "可切换经期、症状或私密备注。",
     "undoBtn": "撤销",
     "dayCleared": "已清除此日记录",
+    "todayPeriodLogged": "已记录今天为经期",
+    "todayPeriodRemoved": "已取消今天的经期记录",
     "sampleCleared": "已清空示例",
     "sampleLoaded": "已加载示例周期",
     "cycleStartMarked": "已标记 {n} 天连续经期",
@@ -2358,7 +2410,7 @@ const messages = {
     "cycleOverrideLabel": "自定义周期天数（选填）",
     "periodOverrideLabel": "自定义经期天数（选填）",
     "autoPlaceholder": "自动",
-    "icsDiscreetLabel": ".ics 日历使用低调标题",
+    "icsDiscreetLabel": "日历事件使用低调中性标题",
     "dangerHeading": "数据管理",
     "loadSample": "加载示例",
     "wipeAllBtn": "一键销毁全部数据",
@@ -2389,14 +2441,14 @@ const messages = {
     "replaceRestore": "替换全部",
     "restoreDone": "已还原（{count} 天）",
     "wipeNote": "将永久清除此设备上的所有记录、备注、设置与 PIN。",
-    "icsTitle": "日历提醒（.ics）",
-    "icsIntro": "导出未来 3 次预测经期起始日为 .ics 文件。",
+    "icsTitle": "低调日历提醒",
+    "icsIntro": "导出未来 3 次预测经期起始日为标准日历文件（.ics）。",
     "icsLeadLabel": "提前提醒天数",
     "icsEventDiscreet": "个人例行提醒",
     "icsEventExplicit": "预计经期开始",
     "icsNeedData": "请先记录至少一天经期。",
-    "downloadIcsBtn": "下载 .ics 提醒",
-    "icsDone": "已下载 .ics 文件",
+    "downloadIcsBtn": "下载日历提醒文件",
+    "icsDone": "已下载日历提醒文件",
     "pinTitle": "本地 PIN 锁",
     "pinPrivacyTruth": "防止旁人误看；仅保存加盐 SHA-256 哈希。忘记只能销毁重设。",
     "pinNewPlaceholder": "4–6 位数字 PIN",
@@ -2467,7 +2519,8 @@ const messages = {
     "logToday": "今日の生理を記録",
     "unlogToday": "今日の生理を解除",
     "backupBtn": "バックアップ",
-    "icsBtn": ".ics 通知",
+    "icsBtn": "カレンダー通知",
+    "heroIcsLink": "控えめなカレンダー通知を追加 ↗",
     "pinBtn": "PIN ロック",
     "medicalNote": "予測は参考用であり、避妊や医療診断には使用できません。",
     "markCycleStart": "ここを開始日にする",
@@ -2529,6 +2582,8 @@ const messages = {
     "metaRegular": "生理・症状・メモを記録できます。",
     "undoBtn": "元に戻す",
     "dayCleared": "記録を消去しました",
+    "todayPeriodLogged": "今日を生理日として記録しました",
+    "todayPeriodRemoved": "今日の生理記録を解除しました",
     "sampleCleared": "サンプルを消去しました",
     "sampleLoaded": "サンプルを読み込みました",
     "cycleStartMarked": "{n}日間の生理を登録しました",
@@ -2546,7 +2601,7 @@ const messages = {
     "cycleOverrideLabel": "周期日数を手動指定（任意）",
     "periodOverrideLabel": "生理日数を手動指定（任意）",
     "autoPlaceholder": "自動",
-    "icsDiscreetLabel": ".ics の予定名を控えめにする",
+    "icsDiscreetLabel": "カレンダー予定名を控えめにする",
     "dangerHeading": "データ管理",
     "loadSample": "サンプル読込",
     "wipeAllBtn": "全データを削除",
@@ -2577,14 +2632,14 @@ const messages = {
     "replaceRestore": "すべて置換",
     "restoreDone": "復元しました（{count} 日分）",
     "wipeNote": "全記録・メモ・設定・PIN を端末から完全に削除します。",
-    "icsTitle": "カレンダー通知 (.ics)",
-    "icsIntro": "今後 3 回の生理予定日を .ics ファイルで書き出します。",
+    "icsTitle": "控えめなカレンダー通知",
+    "icsIntro": "今後 3 回の生理予定日を標準カレンダーファイル（.ics）で書き出します。",
     "icsLeadLabel": "事前通知日数",
     "icsEventDiscreet": "個人メモ",
     "icsEventExplicit": "生理予定日",
     "icsNeedData": "先に生理日を1日以上記録してください。",
-    "downloadIcsBtn": ".ics をダウンロード",
-    "icsDone": ".ics を保存しました",
+    "downloadIcsBtn": "カレンダー通知を保存",
+    "icsDone": "カレンダー通知ファイルを保存しました",
     "pinTitle": "ローカル PIN ロック",
     "pinPrivacyTruth": "覗き見防止用です。ソルト付き SHA-256 ハッシュのみ保存します。忘れた場合は全削除のみ可能です。",
     "pinNewPlaceholder": "4〜6桁の PIN",
@@ -2655,7 +2710,8 @@ const messages = {
     "logToday": "오늘 생리 기록",
     "unlogToday": "오늘 생리 해제",
     "backupBtn": "백업·복원",
-    "icsBtn": ".ics 알림",
+    "icsBtn": "캘린더 알림",
+    "heroIcsLink": "비노출 캘린더 알림 추가 ↗",
     "pinBtn": "PIN 잠금",
     "medicalNote": "예측은 참고용이며 피임이나 의학적 진단 용도가 아닙니다.",
     "markCycleStart": "여기부터 생리 시작",
@@ -2717,6 +2773,8 @@ const messages = {
     "metaRegular": "생리, 증상, 메모를 기록할 수 있습니다.",
     "undoBtn": "실행 취소",
     "dayCleared": "기록을 지웠습니다",
+    "todayPeriodLogged": "오늘을 생리일로 기록했습니다",
+    "todayPeriodRemoved": "오늘의 생리 기록을 해제했습니다",
     "sampleCleared": "예시 데이터를 지웠습니다",
     "sampleLoaded": "예시 주기를 불러왔습니다",
     "cycleStartMarked": "{n}일 연속 생리를 기록했습니다",
@@ -2734,7 +2792,7 @@ const messages = {
     "cycleOverrideLabel": "주기 길이 수동 설정(선택)",
     "periodOverrideLabel": "생리 기간 수동 설정(선택)",
     "autoPlaceholder": "자동",
-    "icsDiscreetLabel": ".ics 일정 제목을 비노출로 표시",
+    "icsDiscreetLabel": "캘린더 일정 제목을 비노출로 표시",
     "dangerHeading": "데이터 관리",
     "loadSample": "예시 불러오기",
     "wipeAllBtn": "전체 데이터 삭제",
@@ -2765,14 +2823,14 @@ const messages = {
     "replaceRestore": "모두 교체",
     "restoreDone": "복원 완료 ({count}일)",
     "wipeNote": "모든 기록, 메모, 설정, PIN을 영구 삭제합니다.",
-    "icsTitle": "캘린더 알림 (.ics)",
-    "icsIntro": "다음 3회 예정일을 .ics 파일로 내보냅니다.",
+    "icsTitle": "비노출 캘린더 알림",
+    "icsIntro": "다음 3회 예정일을 표준 캘린더 파일(.ics)로 내보냅니다.",
     "icsLeadLabel": "며칠 전 알림",
     "icsEventDiscreet": "개인 일정",
     "icsEventExplicit": "생리 예정일",
     "icsNeedData": "먼저 생리일을 하루 이상 기록하세요.",
-    "downloadIcsBtn": ".ics 다운로드",
-    "icsDone": ".ics 파일 다운로드 완료",
+    "downloadIcsBtn": "캘린더 알림 다운로드",
+    "icsDone": "캘린더 알림 파일 다운로드 완료",
     "pinTitle": "로컬 PIN 잠금",
     "pinPrivacyTruth": "타인의 열람을 방지합니다. 솔트된 SHA-256 해시만 저장됩니다.",
     "pinNewPlaceholder": "4~6자리 PIN",
@@ -3610,8 +3668,9 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const isStandalone = navigator.standalone === true ||
       (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
     const isFile = location.protocol === 'file:';
-    $('iosBanner').hidden = !(isIos && !isStandalone && !isFile && !meta.iosTipDismissed);
-    $('sampleBanner').hidden = !state.isSample;
+    const showSample = Boolean(state.isSample);
+    $('sampleBanner').hidden = !showSample;
+    $('iosBanner').hidden = showSample || !(isIos && !isStandalone && !isFile && !meta.iosTipDismissed);
     $('lockNowBtn').hidden = !pinMeta;
   }
 
@@ -3621,6 +3680,15 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const logBtn = $('logTodayBtn');
     logBtn.textContent = todayEntry?.period ? t('unlogToday') : t('logToday');
     logBtn.classList.toggle('is-active', Boolean(todayEntry?.period));
+
+    const heroFlowRow = $('heroFlowRow');
+    if (heroFlowRow) {
+      heroFlowRow.hidden = !todayEntry?.period;
+      const activeFlow = todayEntry?.flow || 'medium';
+      for (const btn of heroFlowRow.querySelectorAll('.hero-flow-chip')) {
+        btn.classList.toggle('is-active', btn.dataset.flow === activeFlow);
+      }
+    }
 
     $('avgCycleVal').textContent = t('daysShort', { n: pred.avgCycle });
     $('avgPeriodVal').textContent = t('daysShort', { n: pred.avgPeriod });
@@ -3846,6 +3914,10 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     for (const c of recent) {
       const li = document.createElement('li');
       li.className = 'cycle-item';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cycle-item-btn';
+      btn.dataset.start = c.start;
       const range = document.createElement('span');
       range.className = 'cycle-range';
       range.textContent = formatShortDate(c.start) + ' – ' + formatShortDate(c.end);
@@ -3854,7 +3926,8 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       const parts = [t('cycleSpanLabel', { len: c.periodLen })];
       parts.push(c.cycleLen ? t('cycleGapLabel', { gap: c.cycleLen }) : t('cycleOngoing'));
       m.textContent = parts.join(' · ');
-      li.append(range, m);
+      btn.append(range, m);
+      li.append(btn);
       list.append(li);
     }
   }
@@ -4072,9 +4145,11 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         'DESCRIPTION:' + escapeIcsText(t('medicalNote'))
       );
       if (lead > 0) {
+        const triggerDays = lead - 1;
+        const trigger = triggerDays > 0 ? '-P' + triggerDays + 'DT15H' : '-PT15H';
         lines.push(
           'BEGIN:VALARM',
-          'TRIGGER:-P' + lead + 'DT9H',
+          'TRIGGER:' + trigger,
           'ACTION:DISPLAY',
           'DESCRIPTION:' + escapeIcsText(title),
           'END:VALARM'
@@ -4106,10 +4181,14 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   }
 
   // PIN lock screen
+  function getExpectedPinLen() {
+    return (pinMeta && pinMeta.len >= 4 && pinMeta.len <= 6) ? pinMeta.len : 6;
+  }
+
   function renderPinDots() {
     const wrap = $('pinDots');
     wrap.replaceChildren();
-    const expected = 6;
+    const expected = getExpectedPinLen();
     for (let i = 0; i < expected; i++) {
       const d = document.createElement('span');
       d.className = 'pin-dot' + (i < pinBuffer.length ? ' is-filled' : '');
@@ -4156,16 +4235,22 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   }
 
   function handlePinKey(k) {
+    const maxLen = getExpectedPinLen();
     if (k === '⌫') {
       pinBuffer = pinBuffer.slice(0, -1);
+      $('lockError').hidden = true;
       renderPinDots();
     } else if (k === '✓') {
       verifyPinAttempt();
-    } else if (pinBuffer.length < 6) {
+    } else if (pinBuffer.length < maxLen) {
+      $('lockError').hidden = true;
       pinBuffer += k;
       renderPinDots();
-      if (pinBuffer.length === 4 || pinBuffer.length === 5 || pinBuffer.length === 6) {
-        // Check silently if exact length matches saved PIN
+      if (pinMeta?.len && pinBuffer.length === maxLen) {
+        verifyPinAttempt();
+      } else if (!pinMeta?.len && pinBuffer.length === 6) {
+        verifyPinAttempt();
+      } else if (!pinMeta?.len && (pinBuffer.length === 4 || pinBuffer.length === 5)) {
         hashPin(pinBuffer, pinMeta.salt).then(res => {
           if (res.hash === pinMeta.hash) {
             $('lockScreen').hidden = true;
@@ -4260,6 +4345,17 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     });
 
     // Calendar day selection
+    const highlightEditorOnMobile = () => {
+      if (window.innerWidth > 860) return;
+      const editor = $('dayEditor');
+      if (!editor) return;
+      editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      editor.classList.remove('is-highlighted');
+      void editor.offsetWidth;
+      editor.classList.add('is-highlighted');
+      setTimeout(() => editor.classList.remove('is-highlighted'), 500);
+    };
+
     $('calendarGrid').addEventListener('click', e => {
       const cell = e.target.closest('.day-cell');
       if (!cell || !cell.dataset.date) return;
@@ -4270,27 +4366,80 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         viewMonth = d.getMonth();
       }
       renderAll();
+      highlightEditorOnMobile();
     });
 
-    // Hero CTA & Quick Tools
+    $('calendarGrid').addEventListener('keydown', e => {
+      const deltaMap = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+      const delta = deltaMap[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      const base = selectedDate || todayKey();
+      const next = addDays(base, delta);
+      selectedDate = next;
+      const d = parseKey(next);
+      if (d) {
+        viewYear = d.getFullYear();
+        viewMonth = d.getMonth();
+      }
+      renderAll();
+      const target = $('calendarGrid').querySelector('.day-cell[data-date="' + next + '"]');
+      if (target) target.focus();
+    });
+
+    $('cycleList').addEventListener('click', e => {
+      const btn = e.target.closest('.cycle-item-btn');
+      if (!btn || !btn.dataset.start) return;
+      selectedDate = btn.dataset.start;
+      const d = parseKey(selectedDate);
+      if (d) {
+        viewYear = d.getFullYear();
+        viewMonth = d.getMonth();
+      }
+      renderAll();
+      if (window.innerWidth <= 860) {
+        const cal = document.querySelector('.calendar-card');
+        if (cal) cal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+
+    // Hero CTA & Quick Flow & Calendar Reminder Link
     $('logTodayBtn').addEventListener('click', () => {
       const today = todayKey();
+      const prevSnapshot = JSON.stringify(state.entries);
+      const wasSample = state.isSample;
       selectedDate = today;
       const now = new Date();
       viewYear = now.getFullYear();
       viewMonth = now.getMonth();
-      upsertEntry(today, entry => { entry.period = !entry.period; });
+      let isNowPeriod = false;
+      upsertEntry(today, entry => {
+        entry.period = !entry.period;
+        isNowPeriod = entry.period;
+      });
+      showToast(isNowPeriod ? t('todayPeriodLogged') : t('todayPeriodRemoved'), () => {
+        state.entries = JSON.parse(prevSnapshot);
+        state.isSample = wasSample;
+        saveState();
+        renderAll();
+      });
     });
 
-    $('openBackupBtn').addEventListener('click', () => {
-      updateBackupDialogMeta();
-      $('backupDialog').showModal();
+    $('heroFlowRow').addEventListener('click', e => {
+      const btn = e.target.closest('.hero-flow-chip');
+      if (!btn) return;
+      const today = todayKey();
+      selectedDate = today;
+      upsertEntry(today, entry => {
+        entry.period = true;
+        entry.flow = btn.dataset.flow;
+      });
     });
+
     $('openIcsBtn').addEventListener('click', () => {
       renderIcsPreview();
       $('icsDialog').showModal();
     });
-    $('openPinBtn').addEventListener('click', openPinDialog);
 
     // Day editor
     $('periodToggle').addEventListener('change', e => {
@@ -4299,18 +4448,25 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     $('markStartBtn').addEventListener('click', () => {
       touchRealData();
       const pred = calcPredictions();
+      const today = todayKey();
       const n = pred.avgPeriod;
       const prevSnapshot = JSON.stringify(state.entries);
+      let marked = 0;
       for (let i = 0; i < n; i++) {
         const k = addDays(selectedDate, i);
-        const cur = state.entries[k] || { period: false, flow: 'medium', symptoms: [], mood: '', note: '' };
+        if (i > 0 && k > today) break;
+        const existed = Boolean(state.entries[k]);
+        const cur = state.entries[k]
+          ? { ...state.entries[k], symptoms: [...(state.entries[k].symptoms || [])] }
+          : { period: false, flow: 'medium', symptoms: [], mood: '', note: '' };
         cur.period = true;
-        if (i === 0 || i === n - 1) cur.flow = 'light';
+        if (!existed && (i === 0 || i === n - 1)) cur.flow = 'light';
         state.entries[k] = cur;
+        marked++;
       }
       saveState();
       renderAll();
-      showToast(t('cycleStartMarked', { n }), () => {
+      showToast(t('cycleStartMarked', { n: marked }), () => {
         state.entries = JSON.parse(prevSnapshot);
         saveState();
         renderAll();
@@ -4433,6 +4589,10 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       $('helpDialog').close();
       updateBackupDialogMeta();
       $('backupDialog').showModal();
+    });
+    $('helpPinBtn').addEventListener('click', () => {
+      $('helpDialog').close();
+      openPinDialog();
     });
     $('helpLoadSampleBtn').addEventListener('click', () => {
       state = buildSampleState();
@@ -4573,6 +4733,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         return;
       }
       pinMeta = await hashPin(p1);
+      pinMeta.len = p1.length;
       safeSet(KEY_PIN, JSON.stringify(pinMeta));
       $('newPin1').value = '';
       $('newPin2').value = '';
