@@ -2,7 +2,7 @@
 
 ## 目標與使用情境
 - 產品名稱：**Cycle Private（私密經期日曆）**，資料夾／儲存庫／Pages 路徑皆為 `cycle-private`。
-- 100% 本機儲存、零雲端上傳的溫柔高質感經期與排卵預測日曆，現行正式版 **`v003`**（已於 `v002` 轉正並加入意見回饋連結，`v003` 完成 `docs/REVIEW.md` Top 3 與關鍵 Bug 修繕）。
+- 100% 本機儲存、零雲端上傳的溫柔高質感經期與排卵預測日曆，現行正式版 **`v004`**（已於 `v002` 轉正並加入意見回饋連結，`v003` 完成 `docs/REVIEW.md` Top 3 與關鍵 Bug 修繕，`v004` 將分享複製降級的原生 `prompt()` 改為內嵌 `#copyDialog`）。
 - 三大架構防呆：① 引導加入主畫面（PWA Standalone 繞過 iOS Safari 7 天清資料）與持久儲存提示；② 本機 Web Crypto `AES-256-GCM` 加密／明文 JSON 備份還原；③ 標準 RFC 5545 `.ics` 行事曆提醒匯出（預設中性低調標題）。另附可選本機 PIN 碼鎖（加鹽 SHA-256 雜湊）與二次確認一鍵銷毀資料。
 
 ## 使用者已確認的偏好、專案例外及原因
@@ -53,6 +53,9 @@ node tools/publish.mjs
 - Google Search Console：未設定（需使用者另案確認）。
 
 ## 已測項目與結果、實機待測項目
+- **`v004`（2026-12-27，Wave 3 底線修繕）**：
+  - 將分享網址複製降級的原生 `prompt()` 改為內嵌 `#copyDialog`（R099/R143，保留 `#helpDialog` 為首位 `<dialog>`）。
+  - 驗證結果：`node tools/prepare-preview.mjs`（`v004` + `offline.html` 重建）、`node --test tools/verify.mjs` **18/18 通過**、`stability-lint` **0 error / 7 warn**、`stability-smoke` **8/8 gates 通過**。
 - **`v003`（2026-12-26，依 `docs/REVIEW.md` 修繕 Top 3 與關鍵 Bug）**：
   - 修正 `buildIcsContent()` 鬧鐘 `TRIGGER` 公式（提前 N 天早 9 點改為 `-P(N-1)DT15H`／`-PT15H`，不再算成前 N+1 天 15:00）。
   - 修正 `#markStartBtn` 絕不預寫未來日期（最多補填至今天為止，且不覆寫既有紀錄流量），並為 `#logTodayBtn` 補上 Toast Undo 復原鈕與就地 4 顆精簡流量快選（`#heroFlowRow`）。

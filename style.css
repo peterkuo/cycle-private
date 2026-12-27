@@ -1471,6 +1471,13 @@ dialog::backdrop {
   }
 }
 
+.copy-url-input {
+  width: 100%;
+  min-height: 44px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

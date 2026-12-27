@@ -1489,6 +1489,13 @@ dialog::backdrop {
   }
 }
 
+.copy-url-input {
+  width: 100%;
+  min-height: 44px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1894,8 +1901,19 @@ SOFTWARE.</pre></details>
       </div>
     </div>
   </dialog>
+
+  <!-- Copy URL Fallback Dialog -->
+  <dialog id="copyDialog" aria-labelledby="copyDialogTitle">
+    <div class="dialog-head">
+      <h2 id="copyDialogTitle" data-text="shareApp">Share this tool</h2>
+      <button type="button" class="icon-btn dialog-close" data-close-dialog="copyDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <input id="copyDialogInput" type="text" readonly class="copy-url-input" dir="ltr" aria-labelledby="copyDialogTitle">
+    </div>
+  </dialog>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -4548,7 +4566,15 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
         await navigator.clipboard.writeText(PUBLIC_URL);
         showToast(t('shareCopied'));
       } catch {
-        prompt(t('shareApp'), PUBLIC_URL);
+        const dlg = $('copyDialog');
+        const input = $('copyDialogInput');
+        if (dlg && input) {
+          input.value = PUBLIC_URL;
+          if (typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
+          else dlg.setAttribute('open', '');
+          input.focus({ preventScroll: true });
+          input.select();
+        }
       }
     });
 

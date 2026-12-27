@@ -1360,7 +1360,15 @@
         await navigator.clipboard.writeText(PUBLIC_URL);
         showToast(t('shareCopied'));
       } catch {
-        prompt(t('shareApp'), PUBLIC_URL);
+        const dlg = $('copyDialog');
+        const input = $('copyDialogInput');
+        if (dlg && input) {
+          input.value = PUBLIC_URL;
+          if (typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
+          else dlg.setAttribute('open', '');
+          input.focus({ preventScroll: true });
+          input.select();
+        }
       }
     });
 
