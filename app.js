@@ -236,6 +236,8 @@
 
   function loadAll() {
     const rawData = safeGet(KEY_DATA);
+    baseline = rawData;
+    generation = safeGet(resetKey);
     if (rawData) {
       try {
         const parsed = JSON.parse(rawData);
@@ -247,6 +249,7 @@
       state = buildSampleState();
     }
 
+    initialEntries = {...state.entries};
     const rawMeta = safeGet(KEY_META);
     if (rawMeta) {
       try {
@@ -267,9 +270,117 @@
     }
   }
 
-  function saveState() {
-    safeSet(KEY_DATA, JSON.stringify(state));
+  let baseline = null;
+  let initialEntries;
+  let rebased = false;
+  let generation = null;
+  let writes = 0;
+  let lastChange = 0;
+  let unsaved = false;
+  const resetKey = KEY_DATA + ':reset';
+
+  // Keep a short-lived revision marker while other tabs receive the storage
+  // event. An out-of-date tab must never overwrite a more recent revision.
+  function serialized(key, action) {
+    if (!navigator.locks?.request) return Promise.resolve().then(action);
+    const marker = key + ':saved:' + (generation || 'initial') + ':';
+    const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+    return navigator.locks.request(key, async () => {
+      const { held } = await navigator.locks.query();
+      const latest = Math.max(0, ...held.filter(l => l.name.startsWith(marker))
+        .map(l => Number(l.name.slice(marker.length))));
+      if (latest) {
+        for (let i = 0; i < 10; i++) {
+          let current;
+          try { current = JSON.parse(safeGet(key)); }
+          catch { return null; }
+          if (current?.revision >= latest) break;
+          if (i === 9) return null;
+          await delay(10);
+        }
+      }
+      const result = action();
+      if (result && result.revision) {
+        await new Promise(resolve => {
+          navigator.locks.request(marker + result.revision, {mode:'shared'}, () => {
+            resolve();
+            return delay(1000);
+          }).catch(resolve);
+        });
+      }
+      return result;
+    });
   }
+
+
+
+  // Date edits may rebase only on a different day. A whole-log replacement
+  // or undo always requires the snapshot the user actually saw.
+  function saveState(day = null) {
+    const draft = { ...state, settings:{...state.settings}, entries:{...state.entries} };
+    const original = baseline;
+    const epoch = generation;
+    const sequence = ++lastChange;
+    writes++;
+    return serialized(KEY_DATA, () => {
+      if (unsaved || epoch !== safeGet(resetKey)) return null;
+      const raw = safeGet(KEY_DATA);
+      let stored;
+      try { stored = JSON.parse(raw); } catch { return null; }
+      let data = draft;
+      if (raw !== baseline || (day && raw)) {
+        if (!raw || !day) return null;
+        const latest = sanitizeState(stored);
+        if (!latest || Object.keys(latest.entries).length !== Object.keys(stored.entries).length) return null;
+        let prior;
+        try { prior = baseline ? sanitizeState(JSON.parse(baseline)) : null; }
+        catch { return null; }
+        if (raw !== baseline && (JSON.stringify(latest.entries[day]) !== JSON.stringify((prior?.entries || initialEntries)[day]) ||
+            (prior && JSON.stringify(latest.settings) !== JSON.stringify(prior.settings)))) return null;
+        if (draft.entries[day]) latest.entries[day] = draft.entries[day];
+        else delete latest.entries[day];
+        latest.isSample = false;
+        data = latest;
+      } else if (original !== raw && !day) return null;
+      const revision = (Number.isSafeInteger(stored?.revision) ? stored.revision : 0) + 1;
+      const text = JSON.stringify({...data, revision});
+      if (!safeSet(KEY_DATA, text)) return null;
+      const merged = raw !== baseline;
+      rebased ||= merged;
+      baseline = text;
+      return {data, revision, merged};
+    }).catch(() => null).then(result => {
+      writes--;
+      if (!result) {
+        unsaved = true;
+        $('errorBannerText').textContent = t('writeConflict');
+        $('errorBanner').hidden = false;
+        const dialog = document.querySelector('dialog[open]');
+        if (dialog) {
+          let alert = dialog.querySelector('.save-conflict');
+          if (!alert) {
+            alert = document.createElement('p');
+            alert.className = 'save-conflict';
+            alert.setAttribute('role', 'alert');
+            dialog.prepend(alert);
+          }
+          alert.textContent = t('writeConflict');
+        }
+        showToast(t('writeConflict'));
+        return false;
+      }
+      if (sequence === lastChange && rebased) {
+        rebased = false;
+        state = result.data;
+        undoPayload = null;
+        $('toastUndoBtn').hidden = true;
+        renderAll();
+      }
+      return true;
+    });
+  }
+
+
   function saveMeta() {
     safeSet(KEY_META, JSON.stringify(meta));
   }
@@ -370,13 +481,17 @@
     const undoBtn = $('toastUndoBtn');
     if (toastTimer) clearTimeout(toastTimer);
     txt.textContent = msg;
-    undoPayload = typeof onUndo === 'function' ? onUndo : null;
+    const issued = lastChange;
+    undoPayload = typeof onUndo === 'function' ? () => {
+      if (issued !== lastChange || writes || unsaved) return showToast(t('writeConflict'));
+      onUndo();
+    } : null;
     undoBtn.hidden = !undoPayload;
     toast.hidden = false;
     toastTimer = setTimeout(() => {
       toast.hidden = true;
       undoPayload = null;
-    }, undoPayload ? 4200 : 2000);
+    }, msg === t('writeConflict') ? 6500 : undoPayload ? 4200 : 2000);
   }
 
   function renderVersionTag() {
@@ -777,7 +892,7 @@
     const clean = sanitizeEntry(cur);
     if (clean) state.entries[key] = clean;
     else delete state.entries[key];
-    saveState();
+    saveState(key);
     renderAll();
   }
 
@@ -1089,8 +1204,23 @@
     $('wipeDialog').showModal();
   }
 
-  function performFullWipe() {
-    safeRemove(KEY_DATA);
+  async function performFullWipe() {
+    const cleared = await serialized(KEY_DATA, () => {
+      const epoch = String(Date.now()) + '-' + Math.random();
+      safeRemove(KEY_DATA);
+      if (safeGet(KEY_DATA) !== null) return false;
+      safeSet(resetKey, epoch);
+      generation = safeGet(resetKey);
+      baseline = null;
+      initialEntries = {};
+      lastChange++;
+      unsaved = false;
+      rebased = false;
+      return 'cleared';
+    }).catch(() => null);
+    if (!cleared) return showToast(t('writeConflict'));
+    $('errorBanner').hidden = true;
+    document.querySelectorAll('.save-conflict').forEach(node => node.remove());
     safeRemove(KEY_PIN);
     safeRemove(KEY_META);
     state = defaultBlankState();
@@ -1291,7 +1421,7 @@
       const key = selectedDate;
       touchRealData();
       delete state.entries[key];
-      saveState();
+      saveState(key);
       renderAll();
       showToast(t('dayCleared'), () => {
         state.entries[key] = prev;
@@ -1509,7 +1639,7 @@
       }
     });
 
-    const applyRestore = replace => {
+    const applyRestore = async replace => {
       if (!pendingRestoreData) return;
       if (replace) {
         state = { ...pendingRestoreData, isSample: false };
@@ -1517,7 +1647,7 @@
         touchRealData();
         state.entries = Object.assign({}, state.entries, pendingRestoreData.entries);
       }
-      saveState();
+      if (!await saveState()) return;
       const count = Object.keys(pendingRestoreData.entries).length;
       pendingRestoreData = null;
       $('backupDialog').close();

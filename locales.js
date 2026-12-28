@@ -1283,4 +1283,25 @@ function detectLanguage(preferences, language) {
 
 ;(() => { const _fb = {"en":"Report issue / suggestion / wish","zh-TW":"回報問題／建議／敲碗","zh-CN":"反馈问题／建议／许愿","ja":"不具合報告・ご提案・リクエスト","ko":"문제 신고 / 제안 / 새 앱 요청","es":"Reportar problema / sugerencia / idea","pt":"Relatar problema / sugestão / ideia","fr":"Signaler un bug / suggestion / idée","de":"Problem melden / Vorschlag / Wunsch","it":"Segnala problema / suggerimento / idea","ru":"Сообщить о проблеме / идея / пожелание","tr":"Sorun bildir / öneri / yeni uygulama isteği","ar":"الإبلاغ عن مشكلة / اقتراح / أمنية","hi":"समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध","bn":"সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ","id":"Laporkan masalah / saran / ide aplikasi","vi":"Báo lỗi / góp ý / đề xuất ứng dụng","th":"แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"}; for (const [k, v] of Object.entries(messages)) { if (v && typeof v === 'object' && !v.feedback) v.feedback = _fb[k] || _fb.en || 'Report issue / suggestion / wish'; } })();
 
+for (const [code, text] of Object.entries({
+  "en": "Not saved. Copy your input, reload and check the latest log.",
+  "zh-TW": "未儲存。請先複製輸入，再重整核對最新紀錄。",
+  "zh-CN": "未保存。请复制输入后刷新，核对最新记录。",
+  "ja": "未保存です。入力をコピーし、再読み込みして最新の記録を確認してください。",
+  "ko": "저장되지 않았습니다. 입력을 복사하고 새로고침하여 기록을 확인하세요.",
+  "es": "No se guardó. Copia los datos y recarga para revisar el registro.",
+  "pt": "Não foi salvo. Copie os dados e recarregue para conferir o registro.",
+  "fr": "Non enregistré. Copiez la saisie et rechargez pour vérifier le journal.",
+  "de": "Nicht gespeichert. Eingabe kopieren, neu laden und Einträge prüfen.",
+  "it": "Non salvato. Copia i dati e ricarica per controllare il registro.",
+  "ru": "Не сохранено. Скопируйте данные и обновите страницу для проверки.",
+  "tr": "Kaydedilmedi. Girdiyi kopyalayıp yenileyin ve kaydı denetleyin.",
+  "ar": "لم يتم الحفظ. انسخ المدخلات وأعد التحميل للتحقق من السجل.",
+  "hi": "सहेजा नहीं गया। इनपुट कॉपी करें और रिकॉर्ड जाँचने के लिए पेज फिर लोड करें।",
+  "bn": "সংরক্ষিত হয়নি। লেখা কপি করে পৃষ্ঠা রিলোড করুন ও রেকর্ড দেখুন।",
+  "id": "Tidak tersimpan. Salin masukan dan muat ulang untuk memeriksa catatan.",
+  "vi": "Chưa lưu. Sao chép dữ liệu rồi tải lại để kiểm tra nhật ký.",
+  "th": "ยังไม่ได้บันทึก คัดลอกข้อมูลแล้วโหลดใหม่เพื่อตรวจสอบบันทึก"
+})) messages[code].writeConflict = text;
+
 if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
